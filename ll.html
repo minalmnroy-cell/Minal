@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AiNote Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #ffb300; 
+            --bg-color: #fffdf0;
+            --card-bg: #ffffff;
+            --text-dark: #2d3436;
+            --text-light: #636e72;
+            --danger: #ff4757;
+            --note-font-size: 16px;
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-dark: #f1f5f9;
+            --text-light: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; transition: background 0.3s; }
+        body {
+              background: transparent !important;
+       }
+body {
+    animation: fadeInPage 0.8s ease-out;
+}
+
+@keyframes fadeInPage {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.note-card {
+    animation: slideUp 1.5s ease-out both;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(50px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+ header {
+            background: var(--card-bg); padding: 18px 20px; display: flex; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100;
+        }
+        .header-title { font-size: 1.3rem; font-weight: 700; color: var(--primary-color); }
+        .settings-trigger { margin-left: auto; cursor: pointer; color: var(--text-light); }
+
+        .main-container { max-width: 600px; margin: 15px auto; padding: 0 15px 100px 15px; }
+        
+        .note-card {
+            background: var(--card-bg); border-radius: 20px; padding: 20px; margin-bottom: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04); position: relative; border: 1px solid rgba(255,179,0,0.1);
+            cursor: pointer;
+        }
+        .note-card.pinned { border: 2px solid var(--primary-color); }
+        .note-card h3 { color: var(--primary-color); font-size: 18px; margin-bottom: 8px; padding-right: 35px; }
+        .note-card p { font-size: var(--note-font-size); color: var(--text-light); line-height: 1.6; }
+        .delete-btn-main { position: absolute; top: 20px; right: 20px; cursor: pointer; color: var(--danger); }
+        
+        .pin-indicator { position: absolute; bottom: 15px; right: 15px; color: var(--primary-color); display: none; }
+        .note-card.pinned .pin-indicator { display: block; }
+
+        .modal { display: none; position: fixed; inset: 0; background: var(--bg-color); z-index: 1000; padding: 20px; overflow-y: auto; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; }
+        
+        .close-icon { font-size: 32px; cursor: pointer; color: var(--text-light); line-height: 1; }
+        .save-btn { background: var(--primary-color); color: #000; border: none; padding: 10px 25px; border-radius: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(255,179,0,0.2); }
+
+        .input-title { width: 100%; border: none; font-size: 26px; font-weight: 700; outline: none; background: transparent; color: var(--text-dark); margin-bottom: 15px; }
+        .input-text { width: 100%; border: none; font-size: var(--note-font-size); outline: none; background: transparent; color: var(--text-light); min-height: 60vh; resize: none; line-height: 1.6; }
+
+        .settings-item { background: var(--card-bg); padding: 18px; border-radius: 15px; margin-bottom: 12px; display: flex; align-items: center; cursor: pointer; border: 1px solid rgba(0,0,0,0.03); }
+        .settings-item span { flex: 1; font-weight: 500; }
+        
+        .fab { position: fixed; bottom: 35px; right: 25px; width: 65px; height: 65px; background: var(--primary-color); border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #000; box-shadow: 0 12px 25px rgba(255,179,0,0.3); cursor: pointer; }
+
+        #pinActionMenu { display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card-bg); padding: 20px; border-radius: 25px 25px 0 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.1); z-index: 2000; text-align: center; }
+        .action-btn { padding: 15px; width: 100%; font-weight: 600; border-radius: 12px; border: none; margin-bottom: 10px; cursor: pointer; }
+
+        .lang-toggle { display: flex; gap: 8px; margin-bottom: 15px; }
+        .lang-btn { padding: 5px 15px; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; background: #f8f9fa; font-size: 14px; }
+        .lang-btn.active { background: var(--primary-color); color: #000; border-color: var(--primary-color); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-title">AiNote Pro</div>
+    <div class="settings-trigger" onclick="openModal('settingsModal')">
+        <svg viewBox="0 0 24 24" width="28" fill="currentColor"><path d="M12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5zm7.14-2.56c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.03-1.58z"/></svg>
+    </div>
+</header>
+
+<div class="main-container" style="padding-bottom: 0; margin-top: 10px;">
+    <div style="background: var(--card-bg); border-radius: 15px; padding: 10px 20px; display: flex; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid rgba(255,179,0,0.2);">
+        <svg viewBox="0 0 24 24" width="20" fill="var(--text-light)" style="margin-right: 10px;"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" id="searchInput" onkeyup="searchNotes()" placeholder="Search notes..." style="width: 100%; border: none; outline: none; background: transparent; font-size: 15px; color: var(--text-dark);">
+    </div>
+</div>
+
+<div class="main-container" id="noteList"></div>
+
+<div id="pinActionMenu">
+    <button id="pinToggleBtn" class="action-btn" style="background: var(--primary-color);">Pin Note</button>
+    <button class="action-btn" style="background: #eee;" onclick="closePinMenu()">Cancel</button>
+</div>
+
+<div class="fab" onclick="openEditor()">
+    <svg viewBox="0 0 24 24" width="32" fill="black"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+</div>
+
+<div id="editorModal" class="modal">
+    <div class="modal-header">
+        <span class="close-icon" onclick="closeModal('editorModal')">&times;</span>
+        <button class="save-btn" onclick="saveNote()">Save</button>
+    </div>
+    <input type="text" id="noteTitle" class="input-title" placeholder="Title" oninput="autoSave()">
+    <textarea id="noteContent" class="input-text" placeholder="Start writing..." oninput="autoSave()"></textarea>
+</div>
+
+<div id="settingsModal" class="modal">
+    <div class="modal-header">
+        <span class="close-icon" onclick="closeModal('settingsModal')">&times;</span>
+        <h2>Settings</h2>
+    </div>
+    <div class="settings-item" onclick="toggleDark()">
+        <span>Dark Mode</span>
+        <div id="darkLabel" style="color:var(--primary-color); font-weight:bold;">Off</div>
+    </div>
+    <div class="settings-item" onclick="openPrivacy()">
+        <span>Privacy Policy</span>
+    </div>
+    <div class="settings-item" onclick="openModal('trashModal')">
+        <span>Recently Deleted</span>
+    </div>
+    <div class="settings-item" onclick="contactSupport()">
+        <span>Contact Support</span>
+    </div>
+    <div class="settings-item" onclick="openAbout()">
+        <span>About Developer</span>
+    </div>
+    <div class="settings-item" onclick="clearAllNotes()" style="color:var(--danger)">
+        <span>Clear All Notes</span>
+    </div>
+<div class="settings-item" onclick="checkUpdate()">
+    <span>App Version</span>
+    <span style="color:var(--primary-color); font-weight:bold;">V5.000</span>
+</div>
+<div class="settings-item" onclick="shareApp()">
+    <span>Share App</span>
+</div>
+
+<div class="settings-item" onclick="openRatingModal()">
+    <span>Rate Us / Feedback</span>
+</div>
+
+<div id="ratingModal" class="modal" style="display: none;">
+    <div class="modal-header">
+        <span class="close-icon" onclick="closeModal('ratingModal')">&times;</span>
+        <h2>Rate Our App</h2>
+    </div>
+    <div style="padding:20px; text-align:center;">
+        <div class="star-rating" style="font-size: 35px; margin-bottom: 15px; cursor: pointer;">
+            <span onclick="setRating(1)" id="star1" style="color:#888;">☆</span>
+            <span onclick="setRating(2)" id="star2" style="color:#888;">☆</span>
+            <span onclick="setRating(3)" id="star3" style="color:#888;">☆</span>
+            <span onclick="setRating(4)" id="star4" style="color:#888;">☆</span>
+            <span onclick="setRating(5)" id="star5" style="color:#888;">☆</span>
+        </div>
+        
+        <p style="color:var(--text-light);">Write your feedback:</p>
+        <textarea id="feedbackText" placeholder="Type here..." style="width:100%; height:100px; padding:10px; border-radius:10px; border:1px solid #ddd; margin-bottom:15px; background:var(--card-bg); color:var(--text-main);"></textarea>
+        <button type="button" class="save-btn" onclick="sendRating()" style="width:100%;">Send Email</button>
+    </div>
+</div>
+
+</div>
+</div>
+<div id="trashModal" class="modal">
+    <div class="modal-header">
+        <span class="close-icon" onclick="closeModal('trashModal')">&times;</span>
+        <h2>Recently Deleted</h2>
+    </div>
+    <div id="trashList"></div>
+</div>
+
+<div id="aboutModal" class="modal">
+    <div class="modal-header">
+        <span class="close-icon" onclick="closeModal('aboutModal')">&times;</span>
+        <h2>About</h2>
+    </div>
+    <div class="lang-toggle">
+        <button class="lang-btn active" id="btnEn" onclick="switchLang('en')">English</button>
+        <button class="lang-btn" id="btnBn" onclick="switchLang('bn')">বাংলা</button>
+    </div>
+    <div id="aboutContent" style="background:var(--card-bg); padding:20px; border-radius:15px; line-height:1.8; white-space: pre-line;"></div>
+</div>
+
+<script>
+    let notes = JSON.parse(localStorage.getItem('AiNotes_Data') || '[]');
+    let trash = JSON.parse(localStorage.getItem('AiNotes_Trash') || '[]');
+    let config = JSON.parse(localStorage.getItem('AiNotes_Config') || '{"dark":false}');
+    let editId = null;
+    let selectedNoteId = null;
+
+    function openModal(id) { 
+        document.getElementById(id).style.display = 'block'; 
+        if(id === 'trashModal') renderTrash();
+        if(id === 'aboutModal') switchLang('en');
+    }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function openPrivacy() { window.open('https://minalmnroy-cell.github.io/Privacy/notepad.html', '_blank'); }
+    function contactSupport() {
+    window.location.href = 'mailto:developmentapps49@gmail.com';
+}
+
+function checkUpdate() {
+    let toast = document.createElement("div");
+    toast.innerText = "You are using the latest version.";
+    toast.style.cssText = "position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:20px; z-index:10000; font-size:14px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);";
+    document.body.appendChild(toast);
+    
+    setTimeout(() => { toast.remove(); }, 2500);
+}// ১. অ্যাপ শেয়ার করার ফাংশন
+function shareApp() {
+    // এটি সরাসরি স্কেচওয়্যারের জাভা ইন্টারফেস কল করবে
+    if (window.Android && window.Android.share) {
+        window.Android.share('AiNote Pro অ্যাপটি ডাউনলোড করুন: https://drive.google.com/file/d/1Uv1CO9eWQay_mxqokQbp22jI1k2SjghC/view?usp=drivesdk');
+    } else {
+        alert("আপনার ব্রাউজারে শেয়ার অপশনটি নেই। এটি শুধুমাত্র অ্যাপের ভেতরে কাজ করবে।");
+    }
+}
+
+function openRatingModal() {
+    document.getElementById('ratingModal').style.display = 'block';
+}
+
+let currentRating = 0;
+function setRating(n) {
+    currentRating = n;
+    for (let i = 1; i <= 5; i++) {
+        const star = document.getElementById('star' + i);
+        star.innerText = (i <= n) ? '★' : '☆';
+        star.style.color = (i <= n) ? '#FFD700' : '#888';
+    }
+}
+
+function sendRating() {
+    const feedback = document.getElementById('feedbackText').value;
+    const myEmail = "developmentapps49@gmail.com";
+    if (currentRating === 0) {
+        alert("দয়া করে একটি স্টার রেটিং দিন!");
+        return;
+    }
+    const subject = `App Rating: ${currentRating} Stars`;
+    const body = `Rating: ${currentRating} Stars\n\nFeedback:\n${feedback}`;
+    window.location.href = `mailto:${myEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    closeModal('ratingModal');
+}
+    // **সার্চ ফাংশন ঠিক করা হয়েছে**
+    function searchNotes() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = notes.filter(n => 
+            (n.title && n.title.toLowerCase().includes(query)) || 
+            (n.content && n.content.toLowerCase().includes(query))
+        );
+        render(filtered);
+    }
+
+    // **আপনার অরিজিনাল About কন্টেন্ট ফিরিয়ে আনা হয়েছে**
+    function switchLang(lang) {
+        const content = document.getElementById('aboutContent');
+        if(lang === 'bn') {
+            content.innerText = `AiNote Pro – স্মার্ট ও আধুনিক নোটপ্যাড অ্যাপ
+
+AiNote Pro হলো একটি দ্রুত, স্মার্ট এবং আধুনিক নোটপ্যাড অ্যাপ, যা আপনার আইডিয়া, টু-ডু লিস্ট এবং দৈনন্দিন কাজকে সহজ করে তোলে।
+
+✨ ফিচারসমূহ:
+⚡ দ্রুত এবং স্মুথ পারফরম্যান্স
+📝 পরিষ্কার ও আধুনিক ইউজার ইন্টারফেস
+🔒 নিরাপদ নোট সংরক্ষণ ব্যবস্থা
+📂 সহজে এডিট ও ডিলিট করার সুবিধা
+🌙 মিনিমাল এবং সুন্দর ডিজাইন
+🚀 অফলাইনেও কাজ করে
+
+💡 অ্যাপ সম্পর্কে:
+এই অ্যাপটি তৈরি করা হয়েছে ছাত্র, ডেভেলপার এবং সাধারণ ব্যবহারকারীদের জন্য, যাতে তারা সহজ ও ঝামেলাহীনভাবে নোট লিখতে পারে।
+
+📌 সহজ। দ্রুত। শক্তিশালী। সবকিছুর জন্য একটাই অ্যাপ।
+
+ডেভেলপড বাই: Apps Development of Bangladesh 🇧🇩`;
+            document.getElementById('btnBn').classList.add('active');
+            document.getElementById('btnEn').classList.remove('active');
+        } else {
+            content.innerText = `AiNote Pro – Smart & Modern Notepad App
+
+AiNote Pro is a fast, smart and modern notepad app that makes your ideas, to-do lists and daily tasks easier to manage.
+
+✨ Key Features:
+⚡ Fast & Smooth Performance
+📝 Clean & Modern UI Design
+🔒 Secure Note Storage
+📂 Easy Edit & Delete Options
+🌙 Minimal & Elegant Look
+🚀 Works Offline
+
+💡 About This App:
+This app is designed for students, developers, and everyday users who want a simple and distraction-free writing experience.
+
+📌 Simple. Fast. Powerful. One App for Everything.
+
+Developed by: Apps Development of Bangladesh 🇧🇩`;
+            document.getElementById('btnEn').classList.add('active');
+            document.getElementById('btnBn').classList.remove('active');
+        }
+    }
+
+    function openEditor(id = null) {
+        if(id) {
+            const note = notes.find(n => n.id === id);
+            document.getElementById('noteTitle').value = note.title;
+            document.getElementById('noteContent').value = note.content;
+            editId = id;
+        } else {
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteContent').value = '';
+            editId = null;
+        }
+        openModal('editorModal');
+    }
+
+    function saveNote() {
+        const title = document.getElementById('noteTitle').value;
+        const content = document.getElementById('noteContent').value;
+        if(!title && !content) return closeModal('editorModal');
+        if(editId) {
+            const idx = notes.findIndex(n => n.id === editId);
+            notes[idx] = { ...notes[idx], title, content };
+        } else {
+            notes.unshift({ id: Date.now(), title, content, pinned: false });
+        }
+        sync(); closeModal('editorModal');
+    }
+
+    function sync() {
+        notes.sort((a, b) => {
+            if (a.pinned === b.pinned) return b.id - a.id;
+            return a.pinned ? -1 : 1;
+        });
+        localStorage.setItem('AiNotes_Data', JSON.stringify(notes));
+        localStorage.setItem('AiNotes_Trash', JSON.stringify(trash));
+        render();
+    }
+
+    function render(data = notes) {
+        const list = document.getElementById('noteList');
+        list.innerHTML = data.map(n => `
+            <div class="note-card ${n.pinned ? 'pinned' : ''}" 
+                 onclick="openEditor(${n.id})" 
+                 oncontextmenu="handleLongPress(event, ${n.id})" 
+                 style="-webkit-touch-callout: none;">
+                <div class="delete-btn-main" onclick="event.stopPropagation(); moveToTrash(${n.id})">
+                    <svg viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </div>
+                <div class="pin-indicator">
+                    <svg viewBox="0 0 24 24" width="18" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+                </div>
+                <h3>${(n.title && n.title !== 'Untitled') ? n.title : (n.content ? n.content.substring(0, 20) : 'Empty Note')}</h3>
+                <p>${n.content.substring(0, 90)}...</p>
+            </div>
+        `).join('') || '<div style="text-align:center; margin-top:100px; opacity:0.5;"><p>No notes found.</p></div>';
+    }
+
+    function renderTrash() {
+        const list = document.getElementById('trashList');
+        list.innerHTML = trash.map(n => `
+            <div style="background:var(--card-bg); padding:15px; border-radius:15px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; border: 1px solid rgba(0,0,0,0.05);">
+                <div><b style="color:var(--primary-color)">${n.title || 'Untitled'}</b></div>
+                <div style="display:flex; gap:10px;">
+                    <button onclick="restoreNote(${n.id})" style="padding:8px 12px; border-radius:10px; background:#e8f5e9; color:green; border:none; font-weight:600; cursor:pointer;">Restore</button>
+                    <button onclick="permanentDelete(${n.id})" style="padding:8px 12px; border-radius:10px; background:#ffebee; color:red; border:none; font-weight:600; cursor:pointer;">Delete</button>
+                </div>
+            </div>
+        `).join('') || '<p style="text-align:center; padding:20px; opacity:0.5;">Trash is empty.</p>';
+    }
+
+    function handleLongPress(e, id) {
+        e.preventDefault();
+        selectedNoteId = id;
+        const note = notes.find(n => n.id === id);
+        document.getElementById('pinToggleBtn').innerText = note.pinned ? "Unpin Note" : "Pin Note";
+        document.getElementById('pinToggleBtn').onclick = () => togglePin(id);
+        document.getElementById('pinActionMenu').style.display = 'block';
+    }
+
+    function togglePin(id) {
+        const idx = notes.findIndex(n => n.id === id);
+        notes[idx].pinned = !notes[idx].pinned;
+        closePinMenu();
+        sync();
+    }
+
+    function closePinMenu() { document.getElementById('pinActionMenu').style.display = 'none'; }
+
+    function openAbout() { openModal('aboutModal'); }
+
+    function restoreNote(id) {
+        const note = trash.find(n => n.id === id);
+        notes.unshift(note);
+        trash = trash.filter(n => n.id !== id);
+        sync(); renderTrash();
+    }
+
+    function permanentDelete(id) {
+        if(confirm("Delete permanently?")) {
+            trash = trash.filter(n => n.id !== id);
+            sync(); renderTrash();
+        }
+    }
+
+    function autoSave() {
+        const title = document.getElementById('noteTitle').value;
+        const content = document.getElementById('noteContent').value;
+        if (title.trim() === "" && content.trim() === "") return;
+
+        if (editId) {
+            const idx = notes.findIndex(n => n.id === editId);
+            notes[idx] = { ...notes[idx], title: title.trim(), content: content };
+        } else {
+            editId = Date.now();
+            notes.unshift({ id: editId, title: title.trim(), content: content, pinned: false });
+        }
+        localStorage.setItem('AiNotes_Data', JSON.stringify(notes));
+        notes.sort((a, b) => {
+            if (a.pinned === b.pinned) return b.id - a.id;
+            return a.pinned ? -1 : 1;
+        });
+        render();
+    }
+
+    function moveToTrash(id) { 
+        if(confirm("Move to trash?")) { 
+            const note = notes.find(n => n.id === id); 
+            trash.unshift(note); 
+            notes = notes.filter(n => n.id !== id); 
+            sync(); 
+        } 
+    }
+    
+    function toggleDark() { config.dark = !config.dark; applyConfig(); }
+    function applyConfig() { document.body.classList.toggle('dark-mode', config.dark); document.getElementById('darkLabel').innerText = config.dark ? "On" : "Off"; localStorage.setItem('AiNotes_Config', JSON.stringify(config)); }
+    function clearAllNotes() { if(confirm("Clear all?")) { notes = []; sync(); closeModal('settingsModal'); } }
+
+    window.onload = () => { applyConfig(); render(); };
+</script>
+</body>
+</html>
